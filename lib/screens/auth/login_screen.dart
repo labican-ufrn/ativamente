@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/tts_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../utils/auth_errors.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -16,6 +16,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _isLoading = false;
   String? _errorMessage;
 
   @override
@@ -25,21 +26,59 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  Future<void> _handleGoogleSignIn() async {
+    if (_isLoading) return;
+    setState(() {
+      _errorMessage = null;
+      _isLoading = true;
+    });
+    try {
+      final signedIn = await ref
+          .read(authControllerProvider)
+          .signInWithGoogle();
+      if (signedIn && mounted) {
+        context.go('/home');
+      }
+    } catch (e) {
+      if (mounted) {
+        final message = getFriendlyErrorMessage(e);
+        setState(() {
+          _errorMessage = message;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message, style: const TextStyle(fontSize: 18)),
+            backgroundColor: Theme.of(context).colorScheme.error,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    const screenText = 'AtivaMente. Tela de Login. Que bom ter você aqui! Campo e-mail. Campo senha. Botão Entrar. Não possui uma conta? Cadastre-se.';
+    const screenText =
+        'AtivaMente. Tela de Login. Que bom ter você aqui! Campo e-mail. Campo senha. Botão Entrar. Botão Entrar com Google. Não possui uma conta? Cadastre-se.';
     final readScreen = ref.watch(readScreenProvider(screenText));
 
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios),
+          tooltip: 'Voltar',
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           onPressed: () => context.go('/'),
         ),
         title: const Text('Acessar Conta', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
             icon: const Icon(Icons.volume_up, size: 28),
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: readScreen,
             tooltip: 'Ler tela',
           ),
@@ -142,6 +181,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
                 ),
                 suffixIcon: IconButton(
+                  tooltip: _obscurePassword ? 'Mostrar senha' : 'Ocultar senha',
+                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                   icon: Icon(
                     _obscurePassword ? Icons.visibility : Icons.visibility_off,
                     color: Theme.of(context).colorScheme.primary,
@@ -159,6 +200,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                ),
                 onPressed: () {},
                 child: Text(
                   'Esqueci minha senha',
@@ -172,6 +216,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
             const SizedBox(height: 24),
             ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(56),
+              ),
               onPressed: () async {
                 setState(() {
                   _errorMessage = null;
@@ -184,7 +231,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   if (context.mounted) context.go('/home');
                 } catch (e) {
                   if (context.mounted) {
-                    final message = e is FirebaseAuthException ? (e.message ?? 'Erro ao fazer login.') : e.toString().replaceAll('Exception: ', '');
+                    final message = getFriendlyErrorMessage(e);
                     setState(() {
                       _errorMessage = message;
                     });
@@ -209,7 +256,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 48),
+            const SizedBox(height: 16),
+            Tooltip(
+              message: 'Entrar com conta Google',
+              excludeFromSemantics: true,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                  backgroundColor:
+                      Theme.of(context).colorScheme.surfaceContainerLow,
+                  foregroundColor: Theme.of(context).colorScheme.primary,
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.primary,
+                    width: 2,
+                  ),
+                ),
+                onPressed: _isLoading ? null : _handleGoogleSignIn,
+                icon: _isLoading
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 3),
+                      )
+                    : const Icon(Icons.g_mobiledata, size: 36),
+                label: const Text(
+                  'Entrar com Google',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+            const SizedBox(height: 32),
             Divider(color: Theme.of(context).colorScheme.outlineVariant, thickness: 1),
             const SizedBox(height: 16),
             Text(
@@ -218,6 +294,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             TextButton(
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+              ),
               onPressed: () => context.go('/register'),
               child: Text(
                 'Cadastre-se',
