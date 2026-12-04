@@ -1,5 +1,7 @@
 # User Stories — AtivaMente (App Flutter)
 
+> **Última revisão:** 16/10/2026, com base nas entregas das Sprints 1 a 4 e na matriz [`docs/qa-matriz-testes.md`](qa-matriz-testes.md).
+>
 > **Fontes:** [`docs/modelo-conceitual.md`](https://github.com/labican-ufrn/ativamente-api/blob/dev/docs/modelo-conceitual.md) (API Django) + análise de código do repositório (`lib/`) + feedback de teste manual em dispositivo (21/08/2026).
 >
 > **Contexto técnico atual:** app Flutter com Firebase (Auth + Firestore), Riverpod, go_router e flutter_tts. Os modelos seguem o *design frontend original* (`Pessoa`, `Categoria`/`Tipo` com ícone, FKs diretas), ainda não alinhados 1:1 ao modelo conceitual do backend (N:N, `Equipamento`, flags de métricas).
@@ -25,7 +27,7 @@
 - **Critérios de aceite:**
   - [x] Cadastro cria usuário no Firebase Auth e documento na coleção `Pessoas`.
   - [x] Após cadastro, usuário é redirecionado para a Home autenticado.
-  - [x] Erros (e-mail inválido/duplicado, senha fraca) exibidos via SnackBar.
+  - [x] Erros (e-mail inválido/duplicado, senha fraca) exibidos via SnackBar e em card vermelho de alerta no topo do formulário (acessibilidade para idosos).
 
 ### US02 — Autenticar-se
 **Como** usuário cadastrado, **quero** entrar com e-mail e senha, **para** ter acesso às telas privadas do app.
@@ -36,7 +38,7 @@
   - [x] Login com e-mail/senha válido leva à Home.
   - [x] Rotas privadas (`/home`, `/workout`, `/profile`, `/add-user`) redirecionam não autenticados para `/` (guarda em `lib/routes.dart`).
   - [x] Senha oculta com alternância visibilidade.
-- **Observações:** campo aceita "Email ou Nome" na UI, mas só e-mail funciona hoje — ajustar rótulo ou implementar login por nome.
+- **Observações:** campo aceita "Email ou Nome" na UI, mas o login funciona apenas via E-mail. Discussão aberta na Issue #21 para restringir e-mail de forma definitiva e adequar o rótulo para 'E-mail'.
 
 ### US03 — Encerrar sessão
 **Como** usuário autenticado, **quero** sair da conta, **para** impedir uso do app por outra pessoa no mesmo aparelho.
@@ -63,22 +65,34 @@
 ### US05 — Ver meus dados em todas as telas *(atualizada pelo teste)*
 **Como** usuário autenticado, **quero** ver meu nome carregado corretamente na Home e no Perfil (e onde mais for exibido), **para** confirmar que estou na minha conta.
 
-- **Status:** 🐞 Bug reportado — *nome não carrega; também não aparece nas demais telas*
+- **Status:** ✅ Implementada (PR #40 / Issue #8)
 - **Prioridade:** Alta (Sprint 1)
 - **Critérios de aceite:**
-  - [ ] Nome real do usuário logado aparece na Home (cabeçalho) e no Perfil.
-  - [ ] Causa raiz diagnosticada e documentada (hipóteses: documento ausente em `Pessoas` para contas criadas fora do fluxo de registro; regras de segurança do Firestore bloqueando leitura; doc com campos vazios).
-  - [ ] Fallback robusto: se o documento não existir, exibir `displayName` ou e-mail do Firebase Auth (nunca travar em loading nem mostrar erro bruto).
-  - [ ] Contas criadas antes da lógica de registro recebem documento `Pessoas` automaticamente (migração/on-demand).
-- **Evidência atual:** `home_screen.dart:45-59` e `profile_screen.dart:37-48` consomem `userDataProvider`; quando o snapshot não existe exibem `'Usuário'`/fallback genérico. Nenhuma outra tela exibe identidade.
+  - [x] Nome real do usuário logado aparece na Home (cabeçalho) e no Perfil.
+  - [x] Causa raiz diagnosticada e documentada em `docs/qa-matriz-testes.md` (documento Pessoas ausente em contas legadas; operador fallback `??` ineficaz com string vazia `''`; ausência de integração com Auth e auto-criação on-demand).
+  - [x] Fallback robusto: se o documento não existir ou nome for vazio, exibe `displayName` ou e-mail do Firebase Auth (sem travar em loading nem mostrar erro bruto).
+  - [x] Contas criadas antes da lógica de registro recebem documento `Pessoas` automaticamente (migração on-demand via `userDataProvider`).
+- **Casos de Teste (QA):** CT-US05-01 a CT-US05-05 em `docs/qa-matriz-testes.md`.
 
 ### US06 — Editar meus dados biométricos
-**Como** usuário, **quero** editar altura, peso, data de nascimento, gênero, cidade, comorbidade e frequência de atividade física, **para** manter meu perfil atualizado conforme o design original (`Pessoa`) / backend (`PerfilUsuario`).
+**Como** usuário, **quero** editar altura, peso, data de nascimento e telefone, **para** manter meu perfil atualizado.
 
-- **Status:** 💤 Backlog (modelo já suporta: `pessoa.dart`)
-- **Critérios de aceite (proposta):**
-  - [ ] Formulário de edição com máscaras e validações equivalentes ao design original (Zod): data de nascimento com idade mínima de 14 anos, telefone com DDD etc.
-  - [ ] Alterações persistidas em `Pessoas/{uid}`.
+- **Status:** ✅ Implementada (PR #23 / Issue #13)
+- **Critérios de aceite / Regras de negócio:**
+  - [x] **Data de Nascimento:**
+    - Formato com máscara automática (`DD/MM/AAAA`) e limite máximo de 10 caracteres.
+    - Validação contra datas de calendário inexistentes (ex.: 31/02/2020) e bloqueio de datas no futuro.
+    - Validação de idade mínima obrigatória de 14 anos.
+  - [x] **Telefone com DDD:**
+    - Indicação explícita de formato no rótulo/hint (`(XX) XXXXX-XXXX`).
+    - Máscara automática e limite de caracteres (máximo 15 caracteres para `(XX) XXXXX-XXXX`).
+    - Exibição do número de telefone também na tela de visualização do Perfil (`ProfileScreen`).
+  - [x] **Peso e Altura:**
+    - Aceita decimais com ponto ou vírgula (normalizar com `replaceAll(',', '.')`).
+    - Altura e peso com limites biológicos razoáveis (peso: 20kg–300kg; altura: 0.50m–2.50m).
+  - [x] **Acessibilidade & TTS:**
+    - Botão "Ler tela" (TTS) presente na AppBar da tela de edição.
+    - Fontes legíveis (fontSize >= 18) e áreas de toque ampliadas para o público idoso.
 
 ---
 
@@ -97,22 +111,23 @@
 ### US08 — Ver detalhe do exercício *(nova)*
 **Como** usuário, **quero** tocar em um exercício da lista e ver sua descrição detalhada, **para** saber como executá-lo corretamente.
 
-- **Status:** 🔜 Sprint 2
+- **Status:** ✅ Implementada (PR #30 e PR #60)
 - **Prioridade:** Alta
 - **Origem:** feedback 21/08/2026 (*"ao listar os exercícios... não encaminha para nenhum local — deveria ir para a descrição detalhada, que no futuro terá vídeo/gif animado"*)
 - **Critérios de aceite:**
-  - [ ] Tap no card abre tela de detalhe (rota dedicada) com nome, descrição, categoria e tipo.
-  - [ ] Espaço reservado (widget) para mídia futura (vídeo/GIF), sem quebrar layout hoje.
-  - [ ] Botão voltar da tela de detalhe funciona (retorna à lista mantendo categoria selecionada).
+  - [x] Tap no card abre tela de detalhe (rota dedicada `/exercise/:id`) com nome, descrição, categoria, tipo e intensidade.
+  - [x] Espaço reservado (widget) para mídia futura (vídeo/GIF), sem quebrar layout hoje.
+  - [x] Botão voltar da tela de detalhe funciona (retorna à lista mantendo categoria selecionada).
 
 ### US09 — Seed oficial do catálogo *(atualizada)*
 **Como** administrador, **quero** popular o Firestore com os exercícios oficiais (Manual do Idoso) e as contas de teste (admin/trainer), **para** validar o app com dados reais.
 
-- **Status:** 🔜 Sprint 1 (re-executar no novo projeto Labican)
+- **Status:** ✅ Concluída (povoamento oficial realizado no projeto `ativamente-labican-ufrn`; mapeamento completo em [`docs/catalogo-exercicios-manual.md`](catalogo-exercicios-manual.md))
 - **Critérios de aceite:**
-  - [ ] Seed idempotente (não duplicar exercícios/contas ao rodar 2×).
-  - [ ] Executável pelo admin pela tela de Perfil (fluxo atual mantido).
-  - [ ] Descrições padronizadas permitindo extrair tempo previsto (ex.: `"10 min"`, `"3x de 10 repetições"`).
+  - [x] Seed idempotente (não duplica exercícios ao rodar múltiplas vezes via `SetOptions(merge: true)`).
+  - [x] Executável pelo admin pela tela de Perfil e automático em ambiente controlado.
+  - [x] 12 exercícios iniciais do Manual semeados no Cloud Firestore na nuvem.
+  - [x] Descrições padronizadas permitindo extrair tempo previsto e intensidades calibradas (1 a 10).
 
 ---
 
@@ -121,24 +136,24 @@
 ### US10 — Navegação correta na tela de treino *(correção)*
 **Como** usuário, **quero** que o botão voltar da tela de treino retorne à Home, **para** navegar sem depender da barra inferior.
 
-- **Status:** 🔜 Sprint 1
+- **Status:** ✅ Implementada (PR #6)
 - **Prioridade:** Alta
 - **Origem:** feedback 21/08/2026 (*"o botão voltar não funciona, precisa clicar no ícone Home"*). Causa raiz identificada: `workout_screen.dart:65` usa `context.pop()`, mas a chegada à rota foi via `context.go('/workout')`, que substitui a pilha do go_router — não há nada para "pop".
 - **Critérios de aceite:**
-  - [ ] Voltar (seta do AppBar) retorna à Home preservando estado de autenticação.
-  - [ ] Padrão adotado documentado: `go` para troca de seção, `push` para empilhar detalhes.
+  - [x] Voltar (seta do AppBar) retorna à Home via `context.go('/home')` preservando estado de autenticação.
+  - [x] Padrão adotado documentado: `go` para troca de seção, `push` para empilhar detalhes.
 
 ### US11 — Marcar exercício em execução *(nova)*
 **Como** usuário, **quero** indicar qual exercício estou realizando agora, **para** o app controlar o tempo daquele exercício específico.
 
-- **Status:** 🔜 Sprint 2
+- **Status:** ✅ Implementada (PR #60)
 - **Prioridade:** Alta
 - **Origem:** feedback 21/08/2026 (*"tem que ter uma forma para marcar qual exercício está sendo realizado naquele momento"*)
 - **Critérios de aceite:**
-  - [ ] Ao selecionar um exercício (detalhe ou lista), ele fica marcado visualmente como "Em execução".
-  - [ ] O cronômetro inicia automaticamente ao marcar o exercício.
-  - [ ] Somente um exercício em execução por vez; iniciar outro finaliza/marca o anterior.
-  - [ ] Usuário consegue interromper/cancelar a execução.
+  - [x] Ao selecionar um exercício (detalhe ou lista), ele fica marcado visualmente como "Em execução".
+  - [x] O cronômetro inicia automaticamente ao marcar o exercício.
+  - [x] Somente um exercício em execução por vez; iniciar outro finaliza/marca o anterior.
+  - [x] Usuário consegue interromper/cancelar a execução.
 
 ### US12 — Tempo previsto com alertas *(nova)*
 **Como** usuário idoso, **quero** ser avisado quando o tempo previsto do exercício terminar e lembrado (com som e aviso visual) caso continue além do previsto, **para** não exceder a duração segura recomendada.
@@ -176,8 +191,14 @@
 ### US15 — Preferências de acessibilidade funcionais
 **Como** usuário, **quero** configurar alto contraste, tamanho de fonte e velocidade da voz, **para** adaptar o app às minhas necessidades.
 
-- **Status:** 💤 Backlog (UI existe como placeholder sem ação em `profile_screen.dart`)
-- **Critérios de aceite (proposta):** preferências persistidas e aplicadas globalmente; velocidade da voz altera `setSpeechRate`.
+- **Status:** ✅ Modo Alto Contraste implementado (Issue #37) / 💤 Outras opções em backlog
+- **Critérios de aceite:**
+  - [x] Switch "Modo Alto Contraste" ativa tema de alto contraste em toda a aplicação instantaneamente.
+  - [x] Desativar o switch retorna ao tema padrão.
+  - [x] Preferência de alto contraste persistida em `shared_preferences` entre sessões.
+  - [x] Cores do próprio tema atendem WCAG AAA (fundo preto + destaque amarelo: 16,6:1 e 21:1).
+  - [x] Contraste AA com o modo ligado em **todas** as telas — separação visual de Cards e substituição de cores fixas por tokens do tema concluídas (Issue #37).
+  - [ ] Ajuste de tamanho de fonte e velocidade da voz (backlog).
 
 ---
 
@@ -190,6 +211,7 @@
 | US18 | Tela de Progresso/Evolução com histórico de treinos | Aba inativa · issues #26/#49/#58 |
 | US19 | Notificações do sistema (título, conteúdo, data/hora) | Modelo `Notificacao` · issues #32/#33 |
 | US20 | Alinhar modelos Flutter ao modelo conceitual do backend (N:N, Equipamento, flags `usa_*`, mídia estruturada) | `modelo-conceitual.md` §5 |
+| US21 | Exercício com nível de intensidade (escala 1-10: Leve 1-5, Moderado 6-8, Intenso 9-10) | Issue #16 · PR #32 |
 
 ---
 
@@ -201,15 +223,16 @@
 | US02 | Autenticar-se | ✅ | — |
 | US03 | Encerrar sessão | ✅ | — |
 | US04 | Admin cadastra usuários com papel | ✅ | — |
-| US05 | Ver meus dados em todas as telas | 🐞 Bug | S1 |
-| US06 | Editar dados biométricos | 💤 | Backlog |
+| US05 | Ver meus dados em todas as telas | ✅ | S1 |
+| US06 | Editar dados biométricos | ✅ | S4 |
 | US07 | Listar exercícios por categoria | ✅ | — |
-| US08 | Detalhe do exercício | 🔜 | S2 |
-| US09 | Seed oficial do catálogo | 🔜 | S1 |
-| US10 | Navegação correta na tela de treino | 🔜 | S1 |
-| US11 | Marcar exercício em execução | 🔜 | S2 |
+| US08 | Detalhe do exercício | ✅ | S2 |
+| US09 | Seed oficial do catálogo | ✅ | S1 |
+| US10 | Navegação correta na tela de treino | ✅ | S1 |
+| US11 | Marcar exercício em execução | ✅ | S2 |
 | US12 | Tempo previsto com alertas | 🔜 | S3 |
 | US13 | Registrar conclusão do exercício | 🔜 | S3 |
 | US14 | Ler tela em voz alta | ✅ | — |
-| US15 | Preferências de acessibilidade | 💤 | Backlog |
+| US15 | Preferências de acessibilidade (Alto Contraste) | ✅ | S4 |
 | US16–US20 | Backlog futuro | 💤 | — |
+| US21 | Intensidade do exercício (1-10) | ✅ | S2 |

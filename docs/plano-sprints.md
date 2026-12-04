@@ -82,6 +82,11 @@ gantt
 - **Descrição:** investigar por que `userDataProvider` não entrega o nome (doc `Pessoas` ausente? regras bloqueando? campos vazios?), aplicar fallback (`displayName`/e-mail) e autocriação do documento quando faltante.
 - **DoD:** critérios de aceite da US05 atendidos; caso de teste adicionado à matriz de QA.
 
+### Issues de Ajuste e Discussão Adicionais (Sprint 1)
+- **[Issue #20](https://github.com/labican-ufrn/ativamente/issues/20) — Inconsistência visual nos campos de login**: Identificada diferença estética entre os campos Usuário (azul/branco) e Senha (cinza/preto) no formulário de login. Planejada correção para padronizar todos os campos com estilo cinza consistente em conformidade com o tema do app.
+- **[Issue #21](https://github.com/labican-ufrn/ativamente/issues/21) — Discussão de identificação de login (E-mail vs Username)**: Discussão aberta para simplificar o acesso de usuários idosos unificando o login exclusivamente por E-mail (substituindo a terminologia vaga de "Usuário").
+- **[Issue #22](https://github.com/labican-ufrn/ativamente/issues/22) — Versionar o arquivo skills-lock.json**: Tarefa administrativa de infraestrutura para adicionar o arquivo de lock de customizações das skills dos agentes de IA ao Git, garantindo consistência de tooling entre os desenvolvedores.
+
 ---
 
 ## Sprint 2 — Detalhe do Exercício & Execução Marcada (04/09 → 18/09)
@@ -91,7 +96,12 @@ gantt
 - **Escopo:** rota `/exercise/:id`; layout com placeholder de mídia (vídeo/GIF futuro), nome, descrição, categoria/tipo; navegação via `push` (voltar preserva aba selecionada).
 - **DoD:** tap no card abre detalhe; voltar funcional; TTS cobre a nova tela.
 
-### T2.2 — Marcação de exercício em execução + timer automático *(1–2 semanas)*
+### T2.2 — Intensidade do exercício: modelo, seed, UI, TTS e testes *(1 semana)*
+- **US:** US21 · **Prioridade:** Alta
+- **Escopo:** adicionar campo `intensidade` (1-10) ao modelo `Exercicio` com validação; atualizar `exercises.json` com valores por exercício; criar helpers `rotuloIntensidade`/`corIntensidade`/`intensityChip` em `lib/core/utils/intensity.dart`; adicionar tokens de cor no tema; exibir `ActionChip` clicável na lista de treino com filtro persistente por intensidade; TTS dinâmico narrando o filtro ativo; testes unitários em `test/models/exercicio_test.dart`.
+- **DoD:** `flutter analyze` limpo; testes passam; filtro funciona e persiste ao trocar abas; TTS narra corretamente.
+
+### T2.3 — Marcação de exercício em execução + timer automático *(1–2 semanas)*
 - **US:** US11 · **Prioridade:** Alta
 - **Escopo:** estado global (Riverpod) de "exercício em execução"; indicador visual na lista/detalhe; cronômetro inicia ao marcar; um exercício por vez; opção de cancelar.
 - **Dependência:** T2.1.
@@ -119,13 +129,18 @@ gantt
 
 ## Sprint 4 — Consistência de Perfil & Qualidade (02/10 → 16/10)
 
-### T4.1 — Perfil com dados completos *(~1,5 semanas)*
-- **US:** US06 (escopo mínimo: exibir; edição se houver folga) · **Prioridade:** Média
-- **Escopo:** Perfil exibe altura, peso, data de nascimento e demais campos existentes no documento; consistência do nome entre telas (Home, Perfil, cabeçalhos).
+### T4.1 — Perfil com dados completos *(Concluída antecipadamente)*
+- **US:** US06 · **Prioridade:** Média · **Status:** ✅ Concluída (PR #23 / Issue #13)
+- **Escopo:** Perfil exibe altura, peso, data de nascimento, telefone e demais campos biométricos; formulário de edição com máscaras e validações; consistência visual e TTS.
+
 
 ### T4.2 — QA de regressão + atualização de documentação *(1 semana)*
 - **Descrição:** reexecutar matriz completa (`qa-matriz-testes.md`) incluindo os novos fluxos (detalhe, execução, alertas, registro); atualizar `user-stories.md` e `README.md`; fechar issues resolvidas.
 - **DoD:** matriz atualizada sem itens críticos abertos; release tag da iteração.
+
+### T4.3 — Configuração de CI e SonarQube Quality Gate *(Issue #36)*
+- **Tipo:** Infraestrutura / CI-CD · **Responsável:** Taciano Silva · **Status:** 🟡 Em andamento (Branch `feature/configurar-sonarqube-ci`)
+- **Escopo:** Criação do `sonar-project.properties` com exclusões e relatório de cobertura LCOV; pipeline no GitHub Actions (`.github/workflows/ci.yml`) com scan unificado (Community Edition) e bloqueio por Quality Gate (`sonar.qualitygate.wait=true`); documentação em `docs/ci-sonarqube.md`.
 
 ---
 

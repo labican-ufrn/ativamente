@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/tts_provider.dart';
 import '../../providers/auth_provider.dart';
@@ -15,6 +16,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -25,7 +27,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const screenText = "Tela de Login. Que bom ter você aqui! Campo usuário. Campo senha. Botão Entrar. Não possui uma conta? Cadastre-se.";
+    const screenText = 'AtivaMente. Tela de Login. Que bom ter você aqui! Campo e-mail. Campo senha. Botão Entrar. Não possui uma conta? Cadastre-se.';
     final readScreen = ref.watch(readScreenProvider(screenText));
 
     return Scaffold(
@@ -34,7 +36,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           icon: const Icon(Icons.arrow_back_ios),
           onPressed: () => context.go('/'),
         ),
-        title: const Text('Voltar', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Acessar Conta', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
             icon: const Icon(Icons.volume_up, size: 28),
@@ -50,33 +52,71 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           children: [
             const SizedBox(height: 24),
             Text(
-              'Que bom ter você\naqui!',
+              'AtivaMente',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.displayMedium?.copyWith(
+              style: Theme.of(context).textTheme.displayLarge?.copyWith(
                 fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.primary,
+                fontSize: 40,
               ),
             ),
-            const SizedBox(height: 48),
+            const SizedBox(height: 16),
             Text(
-              'Usuário',
+              'Que bom ter você aqui!',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 32),
+            if (_errorMessage != null) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  border: Border.all(color: Theme.of(context).colorScheme.error, width: 2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline, color: Theme.of(context).colorScheme.onErrorContainer, size: 28),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _errorMessage!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
+            Text(
+              'E-mail',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
             TextField(
               controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(
-                hintText: 'Email ou Nome',
-                prefixIcon: const Icon(Icons.person, color: Colors.white),
+                hintText: 'Digite seu e-mail...',
+                prefixIcon: Icon(Icons.email_outlined, color: Theme.of(context).colorScheme.primary),
                 filled: true,
-                fillColor: Theme.of(context).colorScheme.primary,
-                hintStyle: const TextStyle(color: Colors.white70),
+                fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
+                  borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
                 ),
                 contentPadding: const EdgeInsets.symmetric(vertical: 20),
               ),
-              style: const TextStyle(color: Colors.white, fontSize: 18),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 18),
             ),
             const SizedBox(height: 24),
             Row(
@@ -95,10 +135,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               decoration: InputDecoration(
                 hintText: 'Digite sua senha...',
                 filled: true,
-                fillColor: Colors.grey[300],
+                fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Colors.grey),
+                  borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
                 ),
                 suffixIcon: IconButton(
                   icon: Icon(
@@ -113,7 +154,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 contentPadding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
               ),
-              style: const TextStyle(fontSize: 18),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 18),
             ),
             Align(
               alignment: Alignment.centerRight,
@@ -122,7 +163,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Text(
                   'Esqueci minha senha',
                   style: TextStyle(
-                    color: Colors.blue[700],
+                    color: Theme.of(context).colorScheme.primary,
                     decoration: TextDecoration.underline,
                     fontSize: 16,
                   ),
@@ -132,6 +173,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: () async {
+                setState(() {
+                  _errorMessage = null;
+                });
                 try {
                   await ref.read(authControllerProvider).login(
                     _emailController.text.trim(),
@@ -140,8 +184,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   if (context.mounted) context.go('/home');
                 } catch (e) {
                   if (context.mounted) {
+                    final message = e is FirebaseAuthException ? (e.message ?? 'Erro ao fazer login.') : e.toString().replaceAll('Exception: ', '');
+                    setState(() {
+                      _errorMessage = message;
+                    });
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Erro ao fazer login: ${e.toString()}')),
+                      SnackBar(
+                        content: Text(
+                          message,
+                          style: const TextStyle(fontSize: 18),
+                        ),
+                        backgroundColor: Theme.of(context).colorScheme.error,
+                        duration: const Duration(seconds: 4),
+                      ),
                     );
                   }
                 }
@@ -155,7 +210,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ),
             const SizedBox(height: 48),
-            const Divider(color: Colors.black54, thickness: 1),
+            Divider(color: Theme.of(context).colorScheme.outlineVariant, thickness: 1),
             const SizedBox(height: 16),
             Text(
               'Não possui uma conta?',
@@ -167,7 +222,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Text(
                 'Cadastre-se',
                 style: TextStyle(
-                  color: Colors.blue[700],
+                  color: Theme.of(context).colorScheme.primary,
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),

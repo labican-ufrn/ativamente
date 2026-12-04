@@ -8,7 +8,7 @@ class WelcomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const screenText = "App Academia. Seja bem-vindo! Botão Entrar. Botão Criar conta.";
+    const screenText = 'AtivaMente. Seja bem-vindo! Botão Entrar. Botão Criar conta.';
     final readScreen = ref.watch(readScreenProvider(screenText));
 
     return Scaffold(
@@ -17,7 +17,7 @@ class WelcomeScreen extends ConsumerWidget {
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.volume_up, color: Color(0xFF1E315A), size: 32),
+            icon: Icon(Icons.volume_up, color: Theme.of(context).colorScheme.primary, size: 32),
             onPressed: readScreen,
             tooltip: 'Ler tela',
           ),
@@ -32,14 +32,14 @@ class WelcomeScreen extends ConsumerWidget {
             children: [
               const Spacer(),
               // Placeholder for Logo
-              const Icon(
+              Icon(
                 Icons.favorite_border, // Using generic icon until asset is provided
                 size: 100,
-                color: Color(0xFF1E315A),
+                color: Theme.of(context).colorScheme.primary,
               ),
               const SizedBox(height: 16),
               Text(
-                'App Academia',
+                'AtivaMente',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.displayLarge?.copyWith(
                   fontWeight: FontWeight.w900,
@@ -67,9 +67,6 @@ class WelcomeScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               OutlinedButton(
                 onPressed: () => context.go('/register'),
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                ),
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

@@ -64,7 +64,7 @@ class _AddUserScreenState extends ConsumerState<AddUserScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final readScreen = ref.watch(readScreenProvider("Tela de adicionar usuário. Preencha os campos para criar um novo usuário."));
+    final readScreen = ref.watch(readScreenProvider('Tela de adicionar usuário. Preencha os campos para criar um novo usuário.'));
 
     return Scaffold(
       appBar: AppBar(
@@ -90,7 +90,7 @@ class _AddUserScreenState extends ConsumerState<AddUserScreen> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value: _selectedRole,
+                initialValue: _selectedRole,
                 decoration: const InputDecoration(labelText: 'Tipo de Usuário'),
                 items: const [
                   DropdownMenuItem(value: 'user', child: Text('Usuário Comum')),
